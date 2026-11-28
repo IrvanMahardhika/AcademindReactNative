@@ -5,7 +5,7 @@ folder_priorities.xlsx — Folder, OwnerGroup, Review_Required, Note. Fictional 
 Quota is 25 MB. Archive = Review_Required Yes and SizeMB > 25. Hold = Yes and SizeMB <= 25.
 
 Expected
-  treesize_scan.xlsx — raw TreeSize-style export (full path, Size as text with MB)
-  Large_Folders_Report.xlsx — Control, cleaned Scan, XLOOKUP, Action, Review, Hold, Summary, chart
+  folder_scan.xlsx — Excel From Folder rollup: Folder, SizeMB, PercentOfParent
+  Large_Folders_Report.xlsx — Control, Scan, XLOOKUP, Action, Review, Hold, Summary, chart
   folder_sizes.png — SizeMB vs Quota
-  Large_Folders_Briefing.pdf — four 16:9 slides
+  Large_Folders_Briefing.pdf — four slides

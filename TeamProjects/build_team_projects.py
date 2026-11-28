@@ -35,7 +35,6 @@ BODY = HexColor("#202124")
 MUTED = HexColor("#5F6368")
 PAGE = landscape((13.333 * inch, 7.5 * inch))
 QUOTA = 25.0
-SCAN_ROOT = r"D:\Projects\Workspace\TeamProjects\Team_Projects"
 
 FOLDERS = [
     ("AtlasCore", "Platform", "Yes", "Core services drop", 48.0),
@@ -107,17 +106,25 @@ def build_priorities(path: Path) -> None:
     wb.save(path)
 
 
-def build_raw_scan(path: Path) -> None:
+def build_folder_scan(path: Path) -> None:
     wb = Workbook()
     ws = wb.active
     ws.title = "Scan"
-    ws.append(["Path", "Size", "Percent of Parent", "Files"])
+    ws.append(["Folder", "SizeMB", "PercentOfParent"])
     for name, _o, _r, _n, mb in FOLDERS:
-        ws.append([rf"{SCAN_ROOT}\{name}", f"{mb:.1f} MB", pct(mb) / 100.0, 1])
+        ws.append([name, mb, pct(mb) / 100.0])
         r = ws.max_row
+        ws.cell(r, 2).number_format = "0.0"
         ws.cell(r, 3).number_format = "0.0%"
-    header(ws, 4)
-    for col, w in zip("ABCD", [62, 12, 20, 10]):
+    header(ws, 3)
+    ws.add_table(
+        Table(
+            displayName="FolderScan",
+            ref="A1:C9",
+            tableStyleInfo=TableStyleInfo(name="TableStyleMedium2", showRowStripes=True),
+        )
+    )
+    for col, w in zip("ABC", [16, 12, 18]):
         ws.column_dimensions[col].width = w
     wb.save(path)
 
@@ -385,10 +392,10 @@ folder_priorities.xlsx — Folder, OwnerGroup, Review_Required, Note. Fictional 
 Quota is 25 MB. Archive = Review_Required Yes and SizeMB > 25. Hold = Yes and SizeMB <= 25.
 
 Expected
-  treesize_scan.xlsx — raw TreeSize-style export (full path, Size as text with MB)
-  Large_Folders_Report.xlsx — Control, cleaned Scan, XLOOKUP, Action, Review, Hold, Summary, chart
+  folder_scan.xlsx — Excel From Folder rollup: Folder, SizeMB, PercentOfParent
+  Large_Folders_Report.xlsx — Control, Scan, XLOOKUP, Action, Review, Hold, Summary, chart
   folder_sizes.png — SizeMB vs Quota
-  Large_Folders_Briefing.pdf — four 16:9 slides
+  Large_Folders_Briefing.pdf — four slides
 """,
         encoding="utf-8",
     )
@@ -405,13 +412,13 @@ def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
     ensure_payloads()
     pri = ROOT / "folder_priorities.xlsx"
-    scan = ROOT / "treesize_scan.xlsx"
+    scan = ROOT / "folder_scan.xlsx"
     report = ROOT / "Large_Folders_Report.xlsx"
     png = ROOT / "folder_sizes.png"
     pdf = ROOT / "Large_Folders_Briefing.pdf"
     sources = ROOT / "SOURCES.txt"
     build_priorities(pri)
-    build_raw_scan(scan)
+    build_folder_scan(scan)
     build_report(report)
     build_png(png)
     build_pdf(pdf, png)
@@ -429,7 +436,7 @@ def main() -> None:
     zip_dir(
         REPO / "TeamProjects_Expected.zip",
         [
-            (scan, "TeamProjects/treesize_scan.xlsx"),
+            (scan, "TeamProjects/folder_scan.xlsx"),
             (report, "TeamProjects/Large_Folders_Report.xlsx"),
             (png, "TeamProjects/folder_sizes.png"),
             (pdf, "TeamProjects/Large_Folders_Briefing.pdf"),
