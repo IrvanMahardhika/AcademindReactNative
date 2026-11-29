@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image
 from reportlab.lib.colors import HexColor, Color, white, black
 from reportlab.lib.pagesizes import landscape
 from reportlab.lib.units import cm, inch
@@ -38,6 +38,17 @@ FILES = [
 def fonts():
     pdfmetrics.registerFont(TTFont("Roboto", str(FONTS / "Roboto-Regular.ttf")))
     pdfmetrics.registerFont(TTFont("Roboto-Bold", str(FONTS / "Roboto-Bold.ttf")))
+
+
+def cover_crop(src: Path, dest: Path, tw: int, th: int) -> None:
+    im = Image.open(src).convert("RGB")
+    iw, ih = im.size
+    scale = max(tw / iw, th / ih)
+    nw, nh = int(iw * scale), int(ih * scale)
+    im = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    left = (nw - tw) // 2
+    top = (nh - th) // 2
+    im.crop((left, top, left + tw, top + th)).save(dest, quality=88)
 
 
 def copy_sources():
@@ -76,6 +87,7 @@ def build_xlsx(path: Path) -> None:
     ws["B8"] = "=B7=4"
     for col, w in zip("ABCD", [32, 16, 12, 12]):
         ws.column_dimensions[col].width = w
+    ws.freeze_panes = "A2"
     wb.save(path)
 
 
@@ -170,8 +182,12 @@ def build_pdf(path: Path) -> None:
         (0, grid_bot, ROOT / "Autumn" / FILES[2][0]),
         (cell_w, grid_bot, ROOT / "Winter" / FILES[3][0]),
     ]
+    crop_dir = Path("/tmp/parkseasons/crops")
+    crop_dir.mkdir(exist_ok=True)
     for x, y, img in positions:
-        c.drawImage(str(img), x, y, width=cell_w, height=cell_h, preserveAspectRatio=True, mask="auto", anchor="c")
+        cropped = crop_dir / img.name
+        cover_crop(img, cropped, int(cell_w), int(cell_h))
+        c.drawImage(str(cropped), x, y, width=cell_w, height=cell_h, mask="auto")
     c.setFillColor(Color(0, 0, 0, alpha=0.6))
     c.rect(0, 0, w, overlay_h, fill=1, stroke=0)
     c.setFillColor(white)
@@ -185,8 +201,8 @@ def build_pdf(path: Path) -> None:
     c.drawString(0.7 * inch, h - 0.95 * inch, "Credits")
     rows = [["File", "Folder", "Source"]]
     for name, season, url in FILES:
-        rows.append([name, season, url.replace("https://commons.wikimedia.org/wiki/", "")])
-    t = tbl(rows, [3.2 * inch, 1.4 * inch, 7.0 * inch])
+        rows.append([name, season, url])
+    t = tbl(rows, [3.0 * inch, 1.1 * inch, 8.3 * inch])
     tw, th = t.wrap(w, h)
     t.drawOn(c, 0.7 * inch, h - 1.25 * inch - th)
     c.showPage()
