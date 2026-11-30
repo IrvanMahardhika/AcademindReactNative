@@ -231,6 +231,8 @@ https://commons.wikimedia.org/wiki/File:Winter_Bench_(11408492705).jpg
     with ZipFile(REPO / "ParkSeasons_Assets.zip", "w", ZIP_DEFLATED) as z:
         for name, _s, _u in FILES:
             z.write(ROOT / name, f"ParkSeasons/{name}")
+        for season in ("Spring", "Summer", "Autumn", "Winter"):
+            z.writestr(f"ParkSeasons/{season}/", "")
         z.write(sources, "ParkSeasons/SOURCES.txt")
     with ZipFile(REPO / "ParkSeasons_Expected.zip", "w", ZIP_DEFLATED) as z:
         for name, season, _u in FILES:
