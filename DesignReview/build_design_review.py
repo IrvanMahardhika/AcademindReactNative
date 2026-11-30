@@ -154,14 +154,14 @@ def build_xlsx(path: Path) -> None:
     flagged_rows = sorted([r for r in ACTIONS if flagged(r)], key=lambda r: (r[2], r[0]))
     rv = wb.create_sheet("Review")
     rv.append(["ID", "Description", "Owner", "Due Date", "Subsystem"])
-    for i, r in enumerate(flagged_rows, start=2):
-        rv.append([r[0], r[1], r[2], r[4], r[6]])
-        rv.cell(i, 4).number_format = "YYYY-MM-DD"
+    rv["A2"] = (
+        '=SORT(FILTER(HSTACK(Actions[ID],Actions[Description],Actions[Owner],'
+        'Actions[Due Date],Actions[Subsystem]),Actions[Flag]="Flagged"),{3,1})'
+    )
     last = 1 + len(flagged_rows)
-    rv.cell(last + 1, 1).value = "Total"
-    rv.cell(last + 1, 2).value = f"=COUNTA(A2:A{last})"
+    rv.cell(last + 2, 1).value = "Total"
+    rv.cell(last + 2, 2).value = "=COUNTA(A2#)"
     header_row(rv, 5)
-    rv.add_table(Table(displayName="Review", ref=f"A1:E{last}", tableStyleInfo=TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)))
 
     owners = {}
     for r in flagged_rows:
@@ -175,6 +175,8 @@ def build_xlsx(path: Path) -> None:
     sm["B6"] = '=COUNTIF(Actions[Flag],"Flagged")'
     sm["A7"] = "NextCycleCount"
     sm["B7"] = '=COUNTIF(Actions[NextCycle],"Due")'
+    sm["A8"] = "OpenOwners"
+    sm["B8"] = "=COUNTA(UNIQUE(Review!C2#))"
     chart = BarChart()
     chart.type = "col"
     chart.title = "Open actions by owner"
